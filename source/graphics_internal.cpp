@@ -254,6 +254,7 @@ bool rebuildSwapchain(uint32_t width, uint32_t height) {
 					   .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
 					   .use_default_image_usage_flags()
 					   .set_old_swapchain(vk_swapchain)
+					   .set_composite_alpha_flags(VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
 					   .build();
 	if (!sb_result) {
 		std::cerr << sb_result.error().message() << '\n';
@@ -406,9 +407,14 @@ bool initialize(GLFWwindow* const window) {
 
 	vkb::PhysicalDeviceSelector pds(vkb_instance, vk_surface);
 
+	VkPhysicalDeviceFeatures required_features{};
+	required_features.fillModeNonSolid = VK_TRUE;   // нужно для линий
+	required_features.wideLines = VK_TRUE;          // чтобы lineWidth > 1 работал
+
 	auto pds_result = pds.prefer_gpu_device_type(vkb::PreferredDeviceType::discrete)
-						 .require_present()
-						 .select();
+                     	 .require_present()
+                         .set_required_features(required_features)
+                         .select();
 	if (!pds_result) {
 		std::cerr << pds_result.error().message() << '\n';
 		return false;
@@ -464,9 +470,10 @@ bool initialize(GLFWwindow* const window) {
 	vkb::SwapchainBuilder sb(vkb_device);
 
 	auto sb_result = sb.use_default_format_selection()
-					   .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
-					   .use_default_image_usage_flags()
-					   .build();
+                       .set_desired_present_mode(VK_PRESENT_MODE_FIFO_KHR)
+                   	   .use_default_image_usage_flags()
+                       .set_composite_alpha_flags(VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+                       .build();
 	if (!sb_result) {
 		std::cerr << sb_result.error().message() << '\n';
 		return false;
@@ -782,13 +789,13 @@ void submitAndPresent() {
 	};
 
 	VkResult result = vkQueuePresentKHR(context.graphics_queue, &present);
-	if (result == VK_ERROR_OUT_OF_DATE_KHR ||
-	    result == VK_SUBOPTIMAL_KHR ||
-	    vk_swapchain_resize_require) {
-		rebuildSwapchain(vk_swapchain_resize_width, vk_swapchain_resize_height);
-	} else {
-		std::cerr << "Failed to present Vulkan swapchain image\n";
-	}
+        if (result == VK_ERROR_OUT_OF_DATE_KHR ||
+            result == VK_SUBOPTIMAL_KHR ||
+            vk_swapchain_resize_require) {
+            rebuildSwapchain(vk_swapchain_resize_width, vk_swapchain_resize_height);
+        } else if (result != VK_SUCCESS) {
+            std::cerr << "Failed to present Vulkan swapchain image\n";
+        }
 }
 
 } // namespace graphics::internal
