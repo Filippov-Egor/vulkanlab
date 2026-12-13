@@ -60,7 +60,7 @@ static float translate_z = -3.0f;
 
 static bool  use_perspective = true;
 static float fov             = 45.0f;
-static float ortho_size      = 2.0f;
+static float ortho_size      = 4.0f;
 
 // ====================== Vulkan ресурсы ======================
 static VkBuffer       vertex_buffer = VK_NULL_HANDLE;
@@ -333,7 +333,7 @@ void update([[maybe_unused]] double time) {
     if (use_perspective) {
         ImGui::SliderFloat("FOV", &fov, 10.0f, 120.0f);
     } else {
-        ImGui::SliderFloat("Ortho size", &ortho_size, 0.5f, 10.0f);
+        ImGui::SliderFloat("Ortho size", &ortho_size, 0.5f, 20.0f);
     }
 
     ImGui::End();
@@ -389,13 +389,13 @@ void render(const graphics::internal::FrameData& fd) {
                    static_cast<float>(ctx.swapchain_extent.height);
 
     glm::mat4 proj;
-    if (use_perspective) {
-        proj = glm::perspective(glm::radians(fov), aspect, 0.1f, 100.0f);
-    } else {
-        float size = ortho_size;
-        proj = glm::ortho(-size * aspect, size * aspect, -size, size, 0.1f, 100.0f);
-    }
-    proj[1][1] *= -1.0f;
+	if (use_perspective) {
+		proj = glm::perspectiveRH_ZO(glm::radians(fov), aspect, 0.1f, 100.0f);
+	} else {
+    	float size = ortho_size;
+    	proj = glm::orthoRH_ZO(-size * aspect, size * aspect, -size, size, 0.1f, 100.0f);
+	}
+	proj[1][1] *= -1.0f;
 
     glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, 0.0f),
                                  glm::vec3(0.0f, 0.0f, -1.0f),
